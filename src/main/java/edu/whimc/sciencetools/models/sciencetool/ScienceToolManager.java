@@ -188,7 +188,7 @@ public class ScienceToolManager {
         }
 
         Utils.log("&eScience tools loaded!");
-        ConfigChecker.check();
+        ConfigChecker.check(this);
     }
 
     /**

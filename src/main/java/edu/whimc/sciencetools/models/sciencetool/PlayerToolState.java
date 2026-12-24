@@ -24,8 +24,7 @@ public class PlayerToolState {
 
     private final Map<UUID, Map<String, Long>> lastMeasure = new HashMap<>();
     private final Map<UUID, Map<String, Integer>> unitIndex = new HashMap<>();
-    private final Map<UUID, Deque<Measurement>> history = new HashMap<>();
-    private final Map<UUID, String[]> titleParts = new HashMap<>();
+    private final Map<UUID, Deque<RecentReading>> history = new HashMap<>();
 
     /**
      * Seconds left before this player can measure this tool again.
@@ -65,51 +64,22 @@ public class PlayerToolState {
     }
 
     /**
-     * Remembers the value and unit from a measurement so the title can show them apart.
+     * Send the same reading that is saved in history. Both title slots take literal text.
      *
      * @param player The player.
-     * @param value  The numeric or text reading.
-     * @param unit   The unit, or empty when the tool has none.
+     * @param tool The tool that was measured.
+     * @param measurement The displayed value with its selected unit.
      */
-    public void prepareTitle(Player player, String value, String unit) {
-        this.titleParts.put(player.getUniqueId(), new String[]{
-                value == null ? "" : value,
-                unit == null ? "" : unit
-        });
-    }
-
-    /**
-     * Shows the tool name on the title line and the reading on the subtitle line.
-     * Newlines inside either line are ignored by the client, so these must be
-     * two separate title slots.
-     *
-     * @param player The player.
-     * @param tool   The tool that was measured.
-     */
-    public void playSuccess(Player player, ScienceTool tool) {
+    public void playSuccess(Player player, ScienceTool tool, String measurement) {
         if (!showOnScreen()) {
             return;
         }
-        String[] parts = this.titleParts.remove(player.getUniqueId());
-        String value = parts == null ? "" : parts[0];
-        String unit = parts == null ? "" : parts[1];
         String type = ChatColor.stripColor(Utils.colored(tool.getDisplayName())).trim();
         if (type.isEmpty()) {
             type = tool.getToolKey();
         }
-        String reading = ChatColor.stripColor(Utils.colored(value == null ? "" : value)).trim();
-        String unitText = ChatColor.stripColor(Utils.colored(unit == null ? "" : unit)).trim();
-        String amount = reading;
-        if (!unitText.isEmpty()) {
-            amount = reading.isEmpty() ? unitText : reading + " " + unitText;
-        }
-
-        player.sendTitle(Utils.colored("&f" + escapeTitle(type)),
-                Utils.colored("&b" + escapeTitle(amount)), 5, 50, 10);
-    }
-
-    private static String escapeTitle(String text) {
-        return text.replace("%", "%%");
+        String amount = ChatColor.stripColor(Utils.colored(measurement)).trim();
+        player.sendTitle(Utils.colored("&f" + type), Utils.colored("&b" + amount), 5, 50, 10);
     }
 
     /**
@@ -118,9 +88,12 @@ public class PlayerToolState {
      * @param measurement The measurement to remember.
      */
     public void remember(Measurement measurement) {
-        Deque<Measurement> recent = this.history.computeIfAbsent(
-                measurement.getPlayer().getUniqueId(), unused -> new ArrayDeque<>());
-        recent.addFirst(measurement);
+        remember(measurement.getPlayer().getUniqueId(), new RecentReading(measurement));
+    }
+
+    void remember(UUID playerId, RecentReading reading) {
+        Deque<RecentReading> recent = this.history.computeIfAbsent(playerId, unused -> new ArrayDeque<>());
+        recent.addFirst(reading);
         while (recent.size() > HISTORY_SIZE) {
             recent.removeLast();
         }
@@ -133,8 +106,25 @@ public class PlayerToolState {
      * @return Up to five measurements.
      */
     public List<Measurement> recent(Player player) {
-        Deque<Measurement> recent = this.history.get(player.getUniqueId());
-        return recent == null ? new ArrayList<>() : new ArrayList<>(recent);
+        List<Measurement> measurements = new ArrayList<>();
+        for (RecentReading reading : recentReadings(player.getUniqueId())) {
+            Measurement measurement = reading.toMeasurement(player);
+            if (measurement != null) {
+                measurements.add(measurement);
+            }
+        }
+        return measurements;
+    }
+
+    /**
+     * Reads the saved values without resolving a live world or evaluating the tool again.
+     *
+     * @param playerId The participant.
+     * @return Up to five snapshots, newest first.
+     */
+    public List<RecentReading> recentReadings(UUID playerId) {
+        Deque<RecentReading> recent = this.history.get(playerId);
+        return recent == null ? List.of() : List.copyOf(recent);
     }
 
     /**

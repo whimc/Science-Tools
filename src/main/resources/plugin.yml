@@ -15,6 +15,9 @@ commands:
     usage: /tricorder <on|off|unlock> [player]
     permission: sciencetools.admin
 permissions:
+  sciencetools.user:
+    description: Measure science tools and view your own recent readings
+    default: true
   sciencetools.admin:
     description: Administer Science Tools and the Tricorder
     default: op

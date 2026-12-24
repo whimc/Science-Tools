@@ -3,6 +3,8 @@ package edu.whimc.sciencetools.utils;
 import edu.whimc.sciencetools.ScienceTools;
 import edu.whimc.sciencetools.javascript.JSNumericExpression;
 import edu.whimc.sciencetools.javascript.JSPlaceholder;
+import edu.whimc.sciencetools.models.sciencetool.NumericScienceTool;
+import edu.whimc.sciencetools.models.sciencetool.ScienceToolManager;
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.Bukkit;
@@ -19,14 +21,16 @@ public final class ConfigChecker {
 
     /**
      * Walks the loaded config and prints warnings for likely mistakes.
+     *
+     * @param manager The tools just loaded from this config.
      */
-    public static void check() {
+    public static void check(ScienceToolManager manager) {
         FileConfiguration config = ScienceTools.getInstance().getConfig();
         Utils.log("&eChecking science tool config...");
         int warnings = 0;
         warnings += checkPlaceholderCollisions();
         warnings += checkConversions(config);
-        warnings += checkTools(config);
+        warnings += checkTools(config, manager);
         if (warnings == 0) {
             Utils.log("&aConfig check finished with no warnings.");
         } else {
@@ -68,7 +72,7 @@ public final class ConfigChecker {
         return warnings;
     }
 
-    private static int checkTools(FileConfiguration config) {
+    private static int checkTools(FileConfiguration config, ScienceToolManager manager) {
         ConfigurationSection tools = config.getConfigurationSection("tools");
         if (tools == null) {
             return 0;
@@ -86,6 +90,7 @@ public final class ConfigChecker {
             if (worlds == null) {
                 continue;
             }
+            boolean numeric = manager.getTool(toolKey) instanceof NumericScienceTool;
             for (String worldName : worlds.getKeys(false)) {
                 if (Bukkit.getWorld(worldName) == null) {
                     Utils.log("&e  Warning: world \"" + worldName + "\" for " + toolKey
@@ -93,7 +98,8 @@ public final class ConfigChecker {
                     warnings++;
                 }
                 ConfigurationSection world = worlds.getConfigurationSection(worldName);
-                if (world == null) {
+                // Text readings can contain ordinary punctuation such as fractions or parentheses.
+                if (world == null || !numeric) {
                     continue;
                 }
                 warnings += warnExpression("tools." + toolKey + ".worlds." + worldName + ".global-measurement",

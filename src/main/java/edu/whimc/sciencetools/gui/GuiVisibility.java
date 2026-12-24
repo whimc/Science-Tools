@@ -112,16 +112,21 @@ public final class GuiVisibility {
         if (key == null) {
             key = ALL_WORLDS.equalsIgnoreCase(worldKey) ? ALL_WORLDS : worldKey;
         }
-        if (hidden.isEmpty()) {
-            section.set(key, null);
-        } else {
-            section.set(key, hidden);
-        }
+        // Explicit empty lists override the sample defaults after the final tool is shown.
+        section.set(key, hidden);
         plugin.saveConfig();
     }
 
     private static ConfigurationSection hiddenSection() {
-        return ScienceTools.getInstance().getConfig().getConfigurationSection("gui.hidden");
+        return hiddenSection(ScienceTools.getInstance().getConfig());
+    }
+
+    static ConfigurationSection hiddenSection(FileConfiguration config) {
+        // Older sample files accidentally nested hidden under lore. Prefer explicit settings over jar defaults.
+        if (!config.isSet("gui.hidden") && config.isSet("gui.lore.hidden")) {
+            return config.getConfigurationSection("gui.lore.hidden");
+        }
+        return config.getConfigurationSection("gui.hidden");
     }
 
     private static String resolveKey(ConfigurationSection section, String worldKey) {

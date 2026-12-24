@@ -12,11 +12,11 @@ import edu.whimc.sciencetools.models.sciencetool.ScienceToolMeasureEvent;
 import edu.whimc.sciencetools.utils.Utils;
 import edu.whimc.sciencetools.utils.sql.Queryer;
 import java.util.function.Consumer;
-import javax.annotation.Nullable;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The main plugin class.
@@ -31,10 +31,10 @@ public class ScienceTools extends JavaPlugin implements Listener {
     private PlayerToolState playerToolState;
     private @Nullable Queryer queryer;
     private final Consumer<Queryer> handleCreateQueryer = q -> {
-        if (q == null) {
-            Utils.log("&cCould not establish MySQL connection! Some features are disabled.");
-        } else {
+        if (q != null) {
             Utils.log("&aMySQL connection established!");
+        } else if (getConfig().getBoolean("mysql.enabled")) {
+            Utils.log("&cCould not establish MySQL connection! Some features are disabled.");
         }
         this.queryer = q;
     };
@@ -48,14 +48,15 @@ public class ScienceTools extends JavaPlugin implements Listener {
         ScienceTools.instance = this;
         saveDefaultConfig();
 
-        getCommand("sciencetools").setExecutor(new ScienceToolCommand());
         this.tricorderManager = new TricorderManager();
         this.playerToolState = new PlayerToolState();
+        ScienceToolGui gui = new ScienceToolGui(this.tricorderManager);
+        getCommand("sciencetools").setExecutor(new ScienceToolCommand(gui));
         TricorderCommand tricorderCommand = new TricorderCommand(this.tricorderManager);
         getCommand("tricorder").setExecutor(tricorderCommand);
         getCommand("tricorder").setTabCompleter(tricorderCommand);
         Bukkit.getServer().getPluginManager().registerEvents(this, this);
-        Bukkit.getServer().getPluginManager().registerEvents(new ScienceToolGui(this.tricorderManager), this);
+        Bukkit.getServer().getPluginManager().registerEvents(gui, this);
         Bukkit.getServer().getPluginManager().registerEvents(this.tricorderManager, this);
         Bukkit.getServer().getPluginManager().registerEvents(new ToolCommandCorrector(), this);
 

@@ -22,23 +22,21 @@ ScienceTools is a Minecraft plugin to simulate values for scientific tools. This
 - **Year** (`YEAR`) — orbital period (length of a year)
 - **Scale** (`SCALE`) — scale/size measurement
 
-***Requires Java 11+***
+## Building and upgrading
 
----
+Use **JDK 25** and Maven 3.9 or newer to build against the current server APIs. The plugin targets Java 11 bytecode. The server and installed plugins determine which Java runtime is required. The WHIMC Paper 26.3 setup uses Java 25.
 
-
-
-## Building
-
-Build the source with Maven:
-
-```
-$ mvn install
+```sh
+mvn clean verify checkstyle:check
 ```
 
----
+Stop the server before replacing the old ScienceTools JAR in `plugins/` with `target/WHIMC-ScienceTools-3.5.0.jar`. If the server uses the Quests Science Tool Objective, replace the copy in `plugins/Quests/modules/` with the same JAR. Keep just one version in each location. Restart the server.
 
+Existing configurations stay in place. The history screen needs no new settings. When updating from 3.4.3, review these details.
 
+- The plugin recognizes the old `gui.lore.hidden` lists. An explicit `gui.hidden` section takes precedence. Move the lists there when editing the configuration.
+- The updated sample allows atmospheric readings inside LunarCrater regions. To adopt this behavior in an existing file, remove `LunarCrater` from `tools.ATMOSPHERE.disabled-worlds` and set `tools.ATMOSPHERE.worlds.LunarCrater.global-measurement` to `No detectable atmosphere`. Leave your indoor region readings in place.
+- Participants have `sciencetools.user` by default. An explicit denial blocks the Tricorder menu, history and measurement commands, including aliases. Administrative commands still require `sciencetools.admin`.
 
 ## Configuration
 
@@ -46,7 +44,7 @@ The config file can be found under `/plugins/WHIMC-ScienceTools/config.yml`. Use
 
 ### MySQL
 
-In order to track the history of science tool usage, you have to connect to a SQL database.
+Enable MySQL to keep a server record of measurements across restarts. The participant’s last five readings work independently of MySQL.
 
 
 | Key              | Type      | Description                     |
@@ -391,13 +389,17 @@ validation:
 
 ## Science Tools GUI (Tricorder)
 
-Right-click a glowing **Tricorder** (an Observer) to open a chest GUI of every loaded science tool. Hover an icon for a short explanation of what it measures; **left-click** to measure at your current location. The GUI closes so the result can show on screen as two lines: the tool name (title) and the reading plus unit (subtitle). Minecraft only draws one line per slot, so a newline inside the title or subtitle is dropped. Chat is off by default. **Shift-click** a numeric tool to cycle its display unit. A book in the top-left shows your last 5 measurements; left-click it to print them in chat. Requires `sciencetools.user`.
+Right-click the glowing **Tricorder** in hotbar slot 9 to open Science Tools. A plain Observer does nothing. Hover over an icon to see what the tool measures. **Left-click** to measure at your location. The menu closes and the tool name appears above the reading. **Shift-click** a numeric tool to change its unit. Each tool has its own five-second cooldown by default.
 
-There is a 5-second cooldown per tool (`gui.measure-cooldown-seconds`). Operators can hide tools in the GUI per world with `/sciencetools hide` (commands like `/gravity` still work).
+### My last 5 measurements
 
-![Science Tools GUI](docs/science-tools-gui.png)
+1. Open the Tricorder and hover over the **book in the top-left corner** for a quick list.
+2. Left-click the book or run `/sciencetools history` to see your five most recent successful readings. The newest icon is on the left.
+3. Hover over any reading for the full result, including the original unit, world, coordinates and server time. The arrow takes you back to the tools.
 
-A regular Observer does not open the GUI. Only the named Tricorder item does.
+Readings from the menu and commands share one private history. Measuring the same tool twice keeps both results. A sixth reading replaces the oldest one. Changing units, hitting a cooldown, trying a disabled tool or viewing history never adds a reading or advances a quest.
+
+History survives reconnects, world changes and `/sciencetools reload`. A server restart or plugin unload clears it. The book remains available where all tools are hidden. The command also works when the Tricorder is off or `gui.enabled` is false.
 
 ### Locked hotbar item
 
@@ -423,7 +425,7 @@ After a successful measure, the plugin can show the reading on screen, in chat, 
 | `gui.show-on-screen` | `true` | Tool name on the title line, reading and unit on the subtitle line |
 | `gui.show-in-chat` | `false` | The usual chat measurement line |
 
-Errors still go to chat (cooldown, tool disabled in this world, unknown tool). Clicking the last-5 book still prints history in chat. Measurements are still stored for Quests and MySQL either way.
+Errors still go to chat. Display preferences do not affect history, quest progress or MySQL logging. Long readings such as an atmosphere report may extend past the title area. The history tooltip wraps the full result onto multiple lines.
 
 ### Misspelled tool names
 
@@ -442,7 +444,7 @@ gui:
     RocketLaunch:          # extra tools hidden only in this world
       - ALTITUDE
       - GRAVITY
-      # ...every tool, so the Tricorder is empty on RocketLaunch
+      # ...list any other tools to hide here
 ```
 
 `all` is not a Minecraft world. It is the global list. The sample config hides **Scale** and **Cosmic Rays** everywhere and hides **every tool** on `RocketLaunch`. A world name key hides extra tools only in that world. A tool listed under both `all` and a world is hidden in that world either way.
@@ -475,7 +477,7 @@ gui:
 | `gui.hidden` | Tools to omit from the GUI. `all` is every world (not a world name). Sample hides Scale and Cosmic Rays everywhere and every tool on RocketLaunch |
 
 
-Icons sit three per row with a gap between each. Radius uses an **Ender Pearl**; magnetic field still uses a Compass.
+Icons sit three per row with a gap between each. Menus with more than 18 visible tools have page arrows. Radius uses an Ender Pearl and Magnetic Field uses a Compass. Invalid or non-item materials fall back to the tool’s default icon.
 
 ## Commands
 
@@ -483,13 +485,15 @@ Icons sit three per row with a gap between each. Radius uses an **Ender Pearl**;
 | Command                                                      | Description                                                        |
 | ------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `/sciencetools`                                              | Display command help                                               |
+| `/sciencetools history` | Open your last five readings |
+| `/sciencetools measure <tool>` | Take a reading at your location |
 | `/sciencetools validate <tool> <player>`                     | Take the value of the tool at the target player's current location |
 | `/sciencetools validate <tool> <player> <world> <x> <y> <z>` | Take the value of the tool at the provided location                |
 | `/sciencetools reload`                                       | Reload the plugin's config                                         |
 | `/sciencetools js`                                           | Run interpreted JavaScript                                         |
 | `/sciencetools hide <tool> [world\|all]` | Hide a tool in the Tricorder GUI for a world |
 | `/sciencetools show <tool> [world\|all]` | Show a hidden tool in the Tricorder GUI |
-| `/tricorder on|off|unlock [player]`                          | Give, unlock, or remove the Tricorder                              |
+| `/tricorder on\|off\|unlock [player]`                          | Give, unlock, or remove the Tricorder                              |
 
 
  
@@ -499,10 +503,7 @@ on our server reports that there is no detectable atmosphere. Indoors, the same
 tool describes the station air mix (nitrogen, oxygen, and other gases).
 
 Using `/sciencetools validate PRESSURE MyName LunarCrater 40 22 37` 
-on our server will open a data entry computer prompt in the chat that accepts a
-value (input by typing a number in the chat). It will want a value 101.30kPa since
-the specified coordinates are in a specific building with a different pressure
-than the outside (0kPa).
+opens a data entry prompt in chat. The expected value depends on the pressure configured for that location and uses the tool’s main unit.
 
 ---
 
@@ -510,6 +511,8 @@ than the outside (0kPa).
 
 ## Dependencies
 
-- [WorldGuard](https://worldguard.enginehub.org/en/latest/developer/dependency/)
-- Multiverse-Core (optional; listed as a soft dependency so planetary worlds are loaded before tools)
-
+- The build uses the Spigot 26.4.1 API, WorldGuard 7.0.22, WorldEdit 7.4.6, Quests 5.3.3 and MySQL Connector/J 26.10.0 as provided dependencies. They are not bundled into the plugin. See [pom.xml](pom.xml) for the full list.
+- [WorldGuard](https://worldguard.enginehub.org/en/latest/developer/dependency/) and a compatible WorldEdit installation enable region-specific values. Without them, tools use world and default values.
+- [Quests](https://github.com/PikaMug/Quests) is optional. Install the matching module copy for the Science Tool Objective.
+- Multiverse-Core is optional. If installed, it loads planetary worlds before the tools.
+- The plugin includes Nashorn 15.7 and ASM 9.11.1 for evaluating numeric expressions.

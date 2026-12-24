@@ -108,7 +108,10 @@ public class Validate extends AbstractSubCommand implements Listener {
         } else {
             expected = tool.getData(player.getLocation());
         }
-
+        if (!Double.isFinite(expected)) {
+            Utils.msg(sender, "&cThis tool could not take a reading here.");
+            return false;
+        }
 
         Utils.msg(sender, "&aValidating " + tool.getDisplayName() + " for " + player.getName());
 
@@ -147,7 +150,7 @@ public class Validate extends AbstractSubCommand implements Listener {
         }
         if (args.length == 3) {
             return Bukkit.getWorlds().stream()
-                    .map(World::getName)
+                    .map(world -> world.getName())
                     .filter(v -> v.toLowerCase().startsWith(args[2].toLowerCase()))
                     .collect(Collectors.toList());
         }

@@ -13,6 +13,7 @@ import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.bukkit.Bukkit;
@@ -169,7 +170,6 @@ public class ScienceTool {
 
         String measurement = getMeasurement(player.getLocation());
         PlayerToolState state = ScienceTools.getInstance().getPlayerToolState();
-        state.prepareTitle(player, measurement, "");
         if (state.showInChat()) {
             Utils.msg(player, Message.MEASURE.format(this, player, measurement, null));
         }
@@ -193,7 +193,7 @@ public class ScienceTool {
         String measurement = displayMeasurement(player);
         if (measurement != null) {
             state.markMeasured(player, this);
-            state.playSuccess(player, this);
+            state.playSuccess(player, this, measurement);
             Bukkit.getPluginManager().callEvent(new ScienceToolMeasureEvent(player, this, measurement));
         }
     }
@@ -225,10 +225,13 @@ public class ScienceTool {
      */
     public class MeasureCommand extends Command {
 
+        private static final String PREFIX = "whimc-sciencetools";
+
         private MeasureCommand() {
             super(ScienceTool.this.toolKey, "Measure the " + ScienceTool.this.displayName,
                     "", ScienceTool.this.aliases);
 
+            setPermission("sciencetools.user");
             Map<String, Command> known = getKnownCommands();
             Map<String, Command> alreadyRegistered = new HashMap<>();
             if (known != null) {
@@ -238,7 +241,7 @@ public class ScienceTool {
                 }
             }
 
-            if (!getCommandMap().register("WHIMC-ScienceTools", this)) {
+            if (!getCommandMap().register(PREFIX, this)) {
                 Utils.log("&c\t- /" + ScienceTool.this.toolKey + " already registered; using fallback prefix");
             }
 
@@ -297,8 +300,21 @@ public class ScienceTool {
             if (known == null) {
                 return;
             }
-            if (known.get(super.getLabel()) == this) {
-                known.remove(super.getLabel());
+            // Paper's command map can report the primary name for every alias in keySet().
+            removeLabels(known, ScienceTool.this.toolKey);
+            for (String alias : ScienceTool.this.aliases) {
+                removeLabels(known, alias);
+            }
+        }
+
+        private void removeLabels(Map<String, Command> known, String name) {
+            String label = name.toLowerCase(Locale.ROOT);
+            if (known.get(label) == this) {
+                known.remove(label);
+            }
+            String qualified = PREFIX + ":" + label;
+            if (known.get(qualified) == this) {
+                known.remove(qualified);
             }
         }
 
@@ -309,6 +325,9 @@ public class ScienceTool {
                 return false;
             }
 
+            if (!testPermission(sender)) {
+                return false;
+            }
             ScienceTool.this.measure((Player) sender);
             return true;
         }
