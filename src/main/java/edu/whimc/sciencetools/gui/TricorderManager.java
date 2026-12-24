@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,6 +22,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemFlag;
@@ -61,8 +63,12 @@ public class TricorderManager implements Listener {
             meta.setLore(Arrays.asList(
                     Utils.colored("&7Right-click to open science tools"),
                     Utils.colored("&8Tricorder")));
-            meta.addEnchant(Enchantment.DURABILITY, 1, true);
-            meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+            // The Java constant changed names between Bukkit releases. The registry key did not.
+            Enchantment unbreaking = Enchantment.getByKey(NamespacedKey.minecraft("unbreaking"));
+            if (unbreaking != null) {
+                meta.addEnchant(unbreaking, 1, true);
+                meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+            }
             item.setItemMeta(meta);
         }
         return item;
@@ -82,7 +88,8 @@ public class TricorderManager implements Listener {
         if (meta == null || !meta.hasDisplayName()) {
             return false;
         }
-        return ChatColor.stripColor(meta.getDisplayName()).equalsIgnoreCase(itemName());
+        String expected = ChatColor.stripColor(Utils.colored(itemName()));
+        return ChatColor.stripColor(meta.getDisplayName()).equalsIgnoreCase(expected);
     }
 
     /**
@@ -93,7 +100,7 @@ public class TricorderManager implements Listener {
     public Material triggerMaterial() {
         String name = ScienceTools.getInstance().getConfig().getString("gui.trigger-item", "OBSERVER");
         Material material = Material.matchMaterial(name == null ? "OBSERVER" : name);
-        return material == null ? Material.OBSERVER : material;
+        return material == null || material == Material.AIR || !material.isItem() ? Material.OBSERVER : material;
     }
 
     /**
@@ -111,7 +118,11 @@ public class TricorderManager implements Listener {
      * @return The global mode.
      */
     public Mode getGlobalMode() {
-        String raw = ScienceTools.getInstance().getConfig().getString("gui.tricorder-mode");
+        ScienceTools plugin = ScienceTools.getInstance();
+        if (!plugin.getConfig().isSet("gui.tricorder-mode") && plugin.getConfig().isSet("gui.locked-item")) {
+            return plugin.getConfig().getBoolean("gui.locked-item") ? Mode.LOCKED : Mode.OFF;
+        }
+        String raw = plugin.getConfig().getString("gui.tricorder-mode");
         if (raw != null && !raw.isEmpty()) {
             try {
                 return Mode.valueOf(raw.trim().toUpperCase(Locale.ROOT));
@@ -185,14 +196,10 @@ public class TricorderManager implements Listener {
         ItemStack current = inventory.getItem(HOTBAR_SLOT);
         if (!isTricorder(current)) {
             ItemStack existing = findTricorder(inventory);
-            if (existing != null) {
-                inventory.setItem(HOTBAR_SLOT, existing);
-            } else {
-                if (current != null && current.getType() != Material.AIR) {
-                    relocate(inventory, current);
-                }
-                inventory.setItem(HOTBAR_SLOT, createItem());
+            if (current != null && current.getType() != Material.AIR) {
+                relocate(inventory, current);
             }
+            inventory.setItem(HOTBAR_SLOT, existing == null ? createItem() : existing);
         }
         removeExtraTricorders(inventory);
         player.updateInventory();
@@ -311,6 +318,11 @@ public class TricorderManager implements Listener {
         applyMode(event.getPlayer());
     }
 
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        this.playerModes.remove(event.getPlayer().getUniqueId());
+    }
+
     /**
      * Restores the Tricorder after respawn when it is locked.
      *
@@ -335,8 +347,8 @@ public class TricorderManager implements Listener {
         if (!shouldLock(event.getPlayer())) {
             return;
         }
+        // Bukkit itself restores the dropped stack when the event is cancelled.
         event.setCancelled(true);
-        apply(event.getPlayer());
     }
 
     /**
@@ -479,7 +491,8 @@ public class TricorderManager implements Listener {
     }
 
     private void relocate(PlayerInventory inventory, ItemStack item) {
-        for (int slot = 0; slot < inventory.getSize(); slot++) {
+        int storageSize = inventory.getStorageContents().length;
+        for (int slot = 0; slot < storageSize; slot++) {
             if (slot == HOTBAR_SLOT) {
                 continue;
             }

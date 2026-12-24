@@ -56,38 +56,38 @@ gui:
     TILT: How tipped this world is
     YEAR: How long a year lasts here
     SCALE: How big or small things are here
-    hidden:
-      all:
-        - SCALE
-        - COSMICRAYS
-      RocketLaunch:
-        - ALTITUDE
-        - AIRFLOW
-        - ATMOSPHERE
-        - GRAVITY
-        - HUMIDITY
-        - MAGNETIC_FIELD
-        - PRESSURE
-        - RADIATION
-        - RADIUS
-        - ROTATIONAL_PERIOD
-        - TECTONIC
-        - TEMPERATURE
-        - TIDES
-        - TILT
-        - YEAR
-      LunarCrater:
-        - ALTITUDE
-        - HUMIDITY
-        - MAGNETIC_FIELD
-        - COSMICRAYS
-        - RADIUS
-        - ROTATIONAL_PERIOD
-        - TECTONIC
-        - TIDES
-        - TILT
-        - YEAR
-        - SCALE
+  hidden:
+    all:
+      - SCALE
+      - COSMICRAYS
+    RocketLaunch:
+      - ALTITUDE
+      - AIRFLOW
+      - ATMOSPHERE
+      - GRAVITY
+      - HUMIDITY
+      - MAGNETIC_FIELD
+      - PRESSURE
+      - RADIATION
+      - RADIUS
+      - ROTATIONAL_PERIOD
+      - TECTONIC
+      - TEMPERATURE
+      - TIDES
+      - TILT
+      - YEAR
+    LunarCrater:
+      - ALTITUDE
+      - HUMIDITY
+      - MAGNETIC_FIELD
+      - COSMICRAYS
+      - RADIUS
+      - ROTATIONAL_PERIOD
+      - TECTONIC
+      - TIDES
+      - TILT
+      - YEAR
+      - SCALE
 conversions:
   fahrenheit:
     expression: "({VAL} * 9.0 / 5.0) + 32.0"
@@ -283,8 +283,6 @@ tools:
       - methane
       - composition
     default-measurement: 78% nitrogen, 21% oxygen, 0.9% argon, 0.04% carbon dioxide
-    disabled-worlds:
-      - LunarCrater
     display-name: atmospheric comp
     messages:
       measure-format: "{MEASUREMENT}"
@@ -332,6 +330,7 @@ tools:
       TwoMoonsLluna:
         global-measurement: None
       LunarCrater:
+        global-measurement: No detectable atmosphere
         regions:
           3dprintingunderground: 78% nitrogen, 21% oxygen, 0.9% argon, 0.04% carbon dioxide
           lunarpbs: 78% nitrogen, 21% oxygen, 0.9% argon, 0.04% carbon dioxide

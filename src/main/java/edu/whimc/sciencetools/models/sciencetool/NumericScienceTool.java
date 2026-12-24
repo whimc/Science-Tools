@@ -71,34 +71,39 @@ public class NumericScienceTool extends ScienceTool {
         double data = getData(player.getLocation());
         PlayerToolState state = ScienceTools.getInstance().getPlayerToolState();
         Conversion selected = state.selectedConversion(player, this);
-        String primaryValue;
-        String primaryUnit;
-        if (selected == null) {
-            primaryValue = Utils.trimDecimals(data, this.precision);
-            primaryUnit = this.unit;
-        } else {
-            primaryValue = Utils.trimDecimals(selected.convert(data), selected.getPrecision());
-            primaryUnit = selected.getUnit();
+        Double value = selected == null ? Double.valueOf(data) : selected.convert(data);
+        if (!Double.isFinite(data) || value == null || !Double.isFinite(value)) {
+            Utils.msg(player, "&cThis tool could not take a reading here.");
+            return null;
         }
+        String primaryValue = Utils.trimDecimals(value, selected == null ? this.precision : selected.getPrecision());
+        String primaryUnit = selected == null ? this.unit : selected.getUnit();
 
-        String message = Message.NUMERIC_MEASURE.format(this, player, primaryValue, primaryUnit);
-
-        if (selected != null) {
-            message += " (" + Utils.trimDecimals(data, this.precision) + this.unit + ")";
-        }
-        for (Conversion conversion : this.conversions) {
-            if (conversion == selected) {
-                continue;
-            }
-            String converted = Utils.trimDecimals(conversion.convert(data), conversion.getPrecision());
-            message += " (" + converted + conversion.getUnit() + ")";
-        }
-
-        state.prepareTitle(player, primaryValue, primaryUnit == null ? "" : primaryUnit);
         if (state.showInChat()) {
+            String message = Message.NUMERIC_MEASURE.format(this, player, primaryValue, primaryUnit);
+            if (selected != null) {
+                message += " (" + withUnit(Utils.trimDecimals(data, this.precision), this.unit) + ")";
+            }
+            for (Conversion conversion : this.conversions) {
+                if (conversion != selected) {
+                    Double other = conversion.convert(data);
+                    if (other != null && Double.isFinite(other)) {
+                        String converted = Utils.trimDecimals(other, conversion.getPrecision());
+                        message += " (" + withUnit(converted, conversion.getUnit()) + ")";
+                    }
+                }
+            }
             Utils.msg(player, message);
         }
-        return primaryValue + primaryUnit;
+        return withUnit(primaryValue, primaryUnit);
+    }
+
+    static String withUnit(String value, String unit) {
+        String label = unit == null ? "" : unit.trim();
+        if (label.isEmpty() || label.startsWith("%") || label.startsWith("°")) {
+            return value + label;
+        }
+        return value + " " + label;
     }
 
     /**
@@ -109,7 +114,8 @@ public class NumericScienceTool extends ScienceTool {
      */
     public double getData(Location loc) {
         JSNumericExpression expression = new JSNumericExpression(super.getMeasurement(loc));
-        return expression.evaluate(JSContext.create(loc));
+        Double data = expression.evaluate(JSContext.create(loc));
+        return data == null ? Double.NaN : data;
     }
 
     public String getMainUnit() {

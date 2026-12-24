@@ -25,7 +25,7 @@ public class ToolCommandCorrector implements Listener {
      *
      * @param event The command preprocess event.
      */
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = false)
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         String message = event.getMessage();
         if (message == null || message.length() < 2 || message.charAt(0) != '/') {
@@ -39,7 +39,7 @@ public class ToolCommandCorrector implements Listener {
 
         int space = body.indexOf(' ');
         String label = (space < 0 ? body : body.substring(0, space)).toLowerCase();
-        String args = space < 0 ? "" : body.substring(space);
+        final String args = space < 0 ? "" : body.substring(space);
 
         if (getRegisteredCommand(label) != null) {
             return;
@@ -62,7 +62,6 @@ public class ToolCommandCorrector implements Listener {
             return;
         }
 
-        event.setCancelled(false);
         event.setMessage("/" + matches.get(0).getToolKey() + args);
     }
 

@@ -135,7 +135,8 @@ public class JSPlaceholder {
         keys.sort(Comparator.comparingInt(String::length).reversed());
         for (String key : keys) {
             if (expr.contains(key)) {
-                expr = expr.replace(key, replacements.get(key).apply(ctx));
+                // A negative coordinate in 94-{Y} must not produce the JavaScript decrement operator.
+                expr = expr.replace(key, "(" + replacements.get(key).apply(ctx) + ")");
             }
         }
         return expr;

@@ -57,8 +57,8 @@ public class Queryer {
      * @param callback A callback containing an instance of this Queryer if successful and null if not.
      */
     public static void create(ScienceTools plugin, Consumer<@Nullable Queryer> callback) {
-        Queryer queryer = new Queryer(plugin);
         if (plugin.getConfig().getBoolean("mysql.enabled")) {
+            Queryer queryer = new Queryer(plugin);
             queryer.async(() -> {
                 final boolean success = queryer.sqlConnection.initialize();
                 queryer.sync(() -> callback.accept(success ? queryer : null));

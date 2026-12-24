@@ -2,11 +2,13 @@ package edu.whimc.sciencetools.commands;
 
 import edu.whimc.sciencetools.commands.subcommands.AbstractSubCommand;
 import edu.whimc.sciencetools.commands.subcommands.Hide;
+import edu.whimc.sciencetools.commands.subcommands.History;
 import edu.whimc.sciencetools.commands.subcommands.JSInterpreter;
 import edu.whimc.sciencetools.commands.subcommands.Measure;
 import edu.whimc.sciencetools.commands.subcommands.Reload;
 import edu.whimc.sciencetools.commands.subcommands.Show;
 import edu.whimc.sciencetools.commands.subcommands.Validate;
+import edu.whimc.sciencetools.gui.ScienceToolGui;
 import edu.whimc.sciencetools.utils.Utils;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -28,9 +30,12 @@ public class ScienceToolCommand implements CommandExecutor, TabCompleter {
 
     /**
      * Constructs the ScienceTools command and adds all subcommands.
+     *
+     * @param gui The Tricorder menu.
      */
-    public ScienceToolCommand() {
+    public ScienceToolCommand(ScienceToolGui gui) {
         subCommands.put("hide", new Hide());
+        subCommands.put("history", new History(gui));
         subCommands.put("js", new JSInterpreter());
         subCommands.put("measure", new Measure());
         subCommands.put("reload", new Reload());

@@ -41,10 +41,6 @@ public class MySQLConnection {
      */
     public boolean initialize() {
         try (Connection connection = getConnection()) {
-            if (connection == null) {
-                return false;
-            }
-
             SchemaManager manager = new SchemaManager(this.plugin, connection);
             return manager.migrate();
         } catch (SQLException unused) {
@@ -53,12 +49,13 @@ public class MySQLConnection {
     }
 
     /**
-     * A connection to the configured database or null if unsuccessful.
+     * A connection to the configured database.
      */
     public Connection getConnection() throws SQLException {
         Connection connection = this.dataSource.getConnection();
         if (!connection.isValid(1)) {
-            return null;
+            connection.close();
+            throw new SQLException("MySQL returned an invalid connection");
         }
 
         return connection;
