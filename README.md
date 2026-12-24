@@ -2,6 +2,8 @@
 
 ScienceTools is a Minecraft server plugin that lets participants explore simulated worlds with a **Tricorder**. Measure the air inside a lunar habitat, check gravity on another planet, or compare your last five readings without scrolling through chat.
 
+*ScienceTools is an unofficial WHIMC project. Mojang and Microsoft do not endorse it and have no affiliation with it.*
+
 [Tools and commands](#tools-and-commands) · [Install or upgrade](#install-or-upgrade) · [Staff commands](#staff-commands) · [Configuration guide](docs/configuration.md) · [Sample config](src/main/resources/config.yml)
 
 ## Use the Tricorder
@@ -32,7 +34,7 @@ Hover over the **book in the top-left corner** for a quick list. Left-click the 
 - Changing units, viewing history and unsuccessful attempts leave the list unchanged. Opening history never advances a quest or logs another measurement.
 - Readings survive world changes, reconnects and `/sciencetools reload`. Restarting the server or unloading the plugin clears them. [MySQL logging](docs/configuration.md#mysql) keeps a separate server record.
 
-*These previews were rendered using the tested ScienceTools 3.5.0 layouts and Minecraft 26.3 client assets. Scenery and locations are illustrative. Your server’s settings and resource pack can change what you see.*
+*These rendered previews use the tested ScienceTools 3.5.0 layouts and illustrative scenery and locations. The textures and font come from Mojang’s Minecraft Java Edition 26.3 client and remain subject to the [Minecraft EULA](https://www.minecraft.net/en-us/eula) and [Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines). Your server’s settings and resource pack can change what you see.*
 
 ## Tools and commands
 
